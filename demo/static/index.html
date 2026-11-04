@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="sr-Cyrl" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Федеративно учење IoT</title>
+  <script>
+    try { var t = new URLSearchParams(location.search).get('theme') || localStorage.getItem('fl-demo-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="titles">
+      <h1 id="title"></h1>
+      <p id="subtitle"></p>
+    </div>
+    <div class="top-right">
+      <span id="status" class="pill"><span class="dot"></span><span class="txt"></span></span>
+      <button id="theme" class="icon-btn" title="Светла / тамна тема" aria-label="Светла / тамна тема">◐</button>
+    </div>
+  </header>
+
+  <main class="grid">
+    <section class="card diagram-card">
+      <svg id="diagram" viewBox="0 0 1000 640" role="img" aria-label="Дијаграм федеративног учења"></svg>
+      <ol class="steps" id="steps"></ol>
+      <div class="diagram-legend" id="diagram-legend"></div>
+    </section>
+
+    <aside class="side">
+      <section class="card controls" id="controls"></section>
+      <section class="card narration">
+        <p class="round-label" id="round-label"></p>
+        <p id="narration" class="narration-text"></p>
+      </section>
+      <div class="charts">
+        <section class="card chart" id="chart-clients"></section>
+        <section class="card chart" id="chart-unseen"></section>
+        <section class="card chart" id="chart-norms"></section>
+        <section class="card chart" id="chart-scatter"></section>
+      </div>
+    </aside>
+
+    <section class="card table-card">
+      <details id="table-details">
+        <summary id="table-summary"></summary>
+        <div id="table-wrap" class="table-wrap"></div>
+      </details>
+    </section>
+  </main>
+
+  <div id="tooltip" class="tooltip" hidden></div>
+
+  <script src="i18n.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

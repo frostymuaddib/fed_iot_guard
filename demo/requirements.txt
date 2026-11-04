@@ -1,0 +1,7 @@
+# Tested with Python 3.10 (the pinned versions in the root requirements.txt do not install on 3.10+)
+# Install torch CPU-only first:  pip install torch --index-url https://download.pytorch.org/whl/cpu
+torch>=2.0
+numpy
+pandas
+scikit-learn
+context-printer
