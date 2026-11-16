@@ -40,7 +40,17 @@ Backend: `predict_samples` in `runner.py`, served at `POST /api/predict`.
 | Напад + одбрана (медијана) | same attack, coordinate-wise median | ~96%, attack ignored |
 
 "Напредна подешавања" exposes rounds, number of malicious clients, attack type (label flipping or model cancelling),
-amplification, aggregation (mean, median, trimmed mean) and the unknown device.
+amplification, aggregation (mean, median, trimmed mean), learning rate, local epochs per round and the unknown device.
+
+- **Стопа учења (learning rate)**: 0.01 (default), 0.05, 0.1 or 0.5 (the paper's value). Only 0.01 shows a gradual
+  learning curve (~63% after round 1, ~97% after round 2); 0.05 and above reach 97–99% already in round 1. Use it to show
+  why the demo differs from the paper. It still decays by ×0.75 every round (`gamma_round`).
+- **Локалне епохе по рунди (local epochs)**: 1–5 passes over its own data that each client makes before uploading. More local
+  work means fewer rounds are needed (5 epochs: ~97% after round 1), and attackers drift further from the honest clients.
+  Each extra epoch adds about 0.4 s of real computation per round.
+
+Both settings are kept when switching presets; when they differ from the defaults they are appended to the run's name
+(e.g. "Нормално · стопа 0,5", "Напад · медијана · 3 еп."), so overlaid runs in the charts can be told apart.
 
 ## Recording tips
 
@@ -51,4 +61,4 @@ amplification, aggregation (mean, median, trimmed mean) and the unknown device.
 ## Demo-specific settings (vs. the paper)
 
 Set in `runner.py` → `build_params`: 10 000 samples per device, balanced classes (`benign_prop=0.5`), hidden layers `[115, 58]`,
-1 local epoch per round, lr 0.01 (the paper's 0.5 learns everything in the first round, which is not visible), seed 42.
+1 local epoch per round and lr 0.01 by default (both adjustable in the UI) (the paper's 0.5 learns everything in the first round, which is not visible), seed 42.

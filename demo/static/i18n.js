@@ -22,6 +22,8 @@ window.T = {
     preset: 'Сценарио',
     advanced: 'Напредна подешавања',
     rounds: 'Број рунди',
+    lr: 'Стопа учења',
+    epochs: 'Локалне епохе по рунди',
     malicious: 'Број злонамерних клијената',
     attack: 'Врста напада',
     factor: 'Појачање злонамерних измена',
@@ -51,6 +53,15 @@ window.T = {
   custom: {
     maliciousCount: 'злонамерна',
     attackShort: 'напад',
+    lrShort: 'стопа',
+    epochsShort: 'еп.',
+  },
+  // learning-rate choices in the advanced settings (keys must match LRS in app.js)
+  lrOptions: {
+    '0.01': '0,01 (демо: постепено учење)',
+    '0.05': '0,05',
+    '0.1': '0,1',
+    '0.5': '0,5 (као у раду)',
   },
 
   attacks: {

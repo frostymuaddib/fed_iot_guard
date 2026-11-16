@@ -172,8 +172,9 @@ def build_params(cfg: dict) -> SimpleNamespace:
         'activation_fn': torch.nn.ELU, 'hidden_layers': [115, 58],
         'train_bs': 64, 'optimizer': torch.optim.SGD,
         # lr lower than the paper's 0.5 so that the learning curve rises over a few rounds instead of jumping in the first one
-        'optimizer_params': {'lr': float(cfg.get('lr', 0.01)), 'weight_decay': 0.0},
-        'epochs': int(cfg.get('local_epochs', 1)),
+        # Both can be chosen in the UI ("Стопа учења", "Локалне епохе по рунди"); clamped to the ranges the UI offers
+        'optimizer_params': {'lr': min(max(float(cfg.get('lr', 0.01)), 0.001), 0.5), 'weight_decay': 0.0},
+        'epochs': min(max(int(cfg.get('local_epochs', 1)), 1), 5),
         'federation_rounds': int(cfg['rounds']), 'gamma_round': 0.75,
         'aggregation_function': AGGREGATIONS[cfg['aggregation']], 'resampling': None,
         'n_malicious': int(cfg['n_malicious']),

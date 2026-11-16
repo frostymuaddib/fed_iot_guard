@@ -38,6 +38,9 @@
   const N_DEVICES = T.devices.length;
   const DEVICE_TYPES = ['doorbell', 'thermostat', 'doorbell', 'baby', 'camera', 'camera', 'webcam', 'camera', 'camera'];
   const SPEEDS = [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4];
+  const LRS = [0.01, 0.05, 0.1, 0.5]; // learning-rate choices; 0.5 is the paper's value
+  const DEFAULT_LR = 0.01;
+  const lrText = (v) => String(v).replace('.', ',');
   const PRESETS = {
     normal: { n_malicious: 0, attack: 'none', update_factor: 1, aggregation: 'mean', short: T.presetsShort.normal },
     attack: { n_malicious: 2, attack: 'label_flip', update_factor: 5, aggregation: 'mean', short: T.presetsShort.attack },
@@ -114,6 +117,8 @@
     const factor = num('update_factor', 1, 20, 0.5);
     const agg = sel('aggregation', Object.entries(T.aggregations));
     const testDev = sel('test_device', T.devices.map((d, i) => [String(i), d]));
+    const lr = sel('lr', LRS.map((v) => [String(v), T.lrOptions[String(v)] || lrText(v)]));
+    const epochs = num('local_epochs', 1, 5);
 
     adv.appendChild(html('div', { class: 'field-row' }, [
       html('label', { class: 'field' }, [T.controls.rounds, rounds]),
@@ -123,6 +128,10 @@
     adv.appendChild(html('div', { class: 'field-row' }, [
       html('label', { class: 'field' }, [T.controls.factor, factor]),
       html('label', { class: 'field' }, [T.controls.aggregation, agg]),
+    ]));
+    adv.appendChild(html('div', { class: 'field-row' }, [
+      html('label', { class: 'field' }, [T.controls.lr, lr]),
+      html('label', { class: 'field' }, [T.controls.epochs, epochs]),
     ]));
     adv.appendChild(html('label', { class: 'field' }, [T.controls.testDevice, testDev]));
     const speed = html('input', { type: 'range', min: 0, max: SPEEDS.length - 1, step: 1, id: 'speed' });
@@ -141,13 +150,15 @@
     const clear = html('button', { class: 'link-btn', id: 'btn-clear', text: T.controls.clear });
     root.appendChild(html('div', { class: 'controls-foot' }, [clear, html('span', { class: 'hint', text: T.controls.shortcut })]));
 
-    Object.assign(controls, { preset, rounds, nMal, attack, factor, agg, testDev, speed, speedOut, start, pause, stop, clear, tryBtn });
+    Object.assign(controls, { preset, rounds, lr, epochs, nMal, attack, factor, agg, testDev, speed, speedOut, start, pause, stop, clear, tryBtn });
     tryBtn.addEventListener('click', openPredict);
 
     // defaults (remembered per browser)
     const saved = store.get('fl-demo-controls', null);
     preset.value = saved ? saved.preset : 'normal';
     rounds.value = saved ? saved.rounds : 10;
+    lr.value = saved && LRS.includes(Number(saved.lr)) ? String(saved.lr) : String(DEFAULT_LR);
+    epochs.value = saved && saved.local_epochs ? saved.local_epochs : 1;
     testDev.value = saved ? saved.test_device : '8';
     speed.value = saved ? saved.speed : SPEEDS.indexOf(1);
     applyPreset(saved && saved.preset === 'custom' ? saved : null);
@@ -155,7 +166,7 @@
 
     preset.addEventListener('change', () => { applyPreset(null); saveControls(); });
     for (const c of [nMal, attack, factor, agg]) c.addEventListener('change', () => { preset.value = 'custom'; syncEnabled(); saveControls(); });
-    for (const c of [rounds, testDev]) c.addEventListener('change', () => { saveControls(); if (!state.status.running) buildDiagram(defaultSetup()); });
+    for (const c of [rounds, lr, epochs, testDev]) c.addEventListener('change', () => { saveControls(); if (!state.status.running) buildDiagram(defaultSetup()); });
     speed.addEventListener('input', () => {
       showSpeed(); saveControls();
       if (state.status.running) post('/api/speed', { speed: currentSpeed() });
@@ -199,7 +210,8 @@
   function showSpeed() { controls.speedOut.textContent = String(currentSpeed()).replace('.', ',') + '×'; }
   function saveControls() {
     store.set('fl-demo-controls', {
-      preset: controls.preset.value, rounds: controls.rounds.value, test_device: controls.testDev.value, speed: controls.speed.value,
+      preset: controls.preset.value, rounds: controls.rounds.value, lr: controls.lr.value, local_epochs: controls.epochs.value,
+      test_device: controls.testDev.value, speed: controls.speed.value,
       n_malicious: Number(controls.nMal.value), attack: controls.attack.value, update_factor: Number(controls.factor.value),
       aggregation: controls.agg.value,
     });
@@ -216,10 +228,15 @@
       test_device: Number(controls.testDev.value),
       speed: currentSpeed(),
       seed: 42,
+      lr: LRS.includes(Number(controls.lr.value)) ? Number(controls.lr.value) : DEFAULT_LR,
+      local_epochs: Math.max(1, Math.min(5, Math.round(Number(controls.epochs.value) || 1))),
     };
-    cfg.label = presetKey !== 'custom' ? T.presets[presetKey]
-      : T.aggregations[cfg.aggregation] + (n > 0 ? ' · ' + n + ' ' + T.custom.maliciousCount + ' · ' + T.attacks[cfg.attack].split(' (')[0].toLowerCase() : '');
-    cfg.short = presetKey !== 'custom' ? PRESETS[presetKey].short : T.aggShort[cfg.aggregation] + (n > 0 ? ' · ' + T.custom.attackShort : '');
+    // Non-default training settings are appended to the run's name, so overlaid runs in the charts can be told apart
+    const extra = (cfg.lr !== DEFAULT_LR ? ' · ' + T.custom.lrShort + ' ' + lrText(cfg.lr) : '')
+      + (cfg.local_epochs !== 1 ? ' · ' + cfg.local_epochs + ' ' + T.custom.epochsShort : '');
+    cfg.label = (presetKey !== 'custom' ? T.presets[presetKey]
+      : T.aggregations[cfg.aggregation] + (n > 0 ? ' · ' + n + ' ' + T.custom.maliciousCount + ' · ' + T.attacks[cfg.attack].split(' (')[0].toLowerCase() : '')) + extra;
+    cfg.short = (presetKey !== 'custom' ? PRESETS[presetKey].short : T.aggShort[cfg.aggregation] + (n > 0 ? ' · ' + T.custom.attackShort : '')) + extra;
     return cfg;
   }
   async function startRun() {
